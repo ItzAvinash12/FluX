@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flux — Discord Bot</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #070716;
+      --card: #141326;
+      --accent: #ff6fa8;
+      --accent-soft: #ffc6de;
+      --accent-strong: #ff4c93;
+      --text: #f7f2ff;
+      --muted: #b9bed8;
+      --pill: #2a2442;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    body {
+      font-family: "Inter", sans-serif;
+      background: radial-gradient(circle at top, #272460, #070716);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* NAV - SAME AS BEFORE */
+    nav {
+      padding: 18px 36px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .nav-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 2px solid var(--accent-soft);
+      box-shadow: 0 0 16px rgba(255, 111, 168, 0.6);
+      flex-shrink: 0;
+    }
+
+    .nav-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block
+    }
+
+    nav h1 {
+      color: var(--accent-soft);
+      letter-spacing: 3px;
+      font-size: 1.1rem
+    }
+
+    nav .actions a {
+      margin-left: 10px;
+      padding: 9px 20px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      background: var(--pill);
+      border: 1px solid transparent;
+      color: var(--accent-soft);
+      box-shadow: 0 0 18px rgba(255, 111, 168, 0.35);
+      transition: 0.2s;
+    }
+
+    nav .actions a:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 25px rgba(255, 111, 168, 0.55);
+    }
+
+    .invite {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #fff;
+    }
+
+    .support {
+      border-color: var(--accent-soft)
+    }
+
+    /* HERO - SAME AS BEFORE */
+    .hero {
+      text-align: center;
+      padding: 70px 20px 110px
+    }
+
+    .hero h2 {
+      color: var(--accent-soft);
+      font-size: 3rem;
+      margin-bottom: 18px;
+      text-shadow: 0 0 26px rgba(255, 111, 168, 0.8);
+    }
+
+    .hero p {
+      max-width: 820px;
+      margin: auto;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 0.98rem;
+    }
+
+    .hero .tagline {
+      margin-top: 24px;
+      color: #9fd3ff;
+      font-style: italic;
+      font-size: 0.95rem;
+    }
+
+    /* SECTION */
+    section {
+      padding: 70px 20px 80px
+    }
+
+    section h3 {
+      text-align: center;
+      color: var(--accent-soft);
+      font-size: 2.2rem;
+      margin-bottom: 40px;
+      text-shadow: 0 0 20px rgba(255, 111, 168, 0.6);
+    }
+
+    /* FIXED DRAGGABLE SCROLLER */
+    .scroller-wrapper {
+      overflow-x: auto;
+      overflow-y: hidden;
+      cursor: grab;
+      user-select: none;
+      position: relative;
+      scrollbar-width: none;
+      /* Firefox */
+      -ms-overflow-style: none;
+      /* IE/Edge */
+    }
+
+    .scroller-wrapper::-webkit-scrollbar {
+      display: none;
+      /* Chrome/Safari */
+    }
+
+    .scroller-wrapper:active {
+      cursor: grabbing;
+    }
+
+    .scroller {
+      display: flex;
+      gap: 22px;
+      width: max-content;
+      animation: slide-left 25s linear infinite;
+      will-change: transform;
+    }
+
+    .scroller-wrapper:hover .scroller {
+      animation-play-state: paused;
+    }
+
+    .scroller.dragging {
+      animation-play-state: paused !important;
+    }
+
+    /* Drag indicator */
+    .drag-indicator {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(255, 198, 222, 0.25);
+      border: 1px solid var(--accent-soft);
+      border-radius: 50%;
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .scroller-wrapper:hover .drag-indicator {
+      opacity: 1;
+    }
+
+    @keyframes slide-left {
+      0% {
+        transform: translateX(0);
+      }
+
+      100% {
+        transform: translateX(-50%);
+      }
+    }
+
+    .card {
+      min-width: 280px;
+      background: radial-gradient(circle at top left, #27255c, #19152f);
+      padding: 22px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 198, 222, 0.45);
+      text-align: center;
+      box-shadow: 0 18px 55px rgba(0, 0, 0, 0.65);
+      flex-shrink: 0;
+      font-size: 0.96rem;
+    }
+
+    .card h4 {
+      margin: 12px 0 8px;
+      color: var(--accent-soft);
+      letter-spacing: 0.5px;
+      font-size: 1.05rem;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.9rem
+    }
+
+    .hint {
+      margin-top: 24px;
+      text-align: center;
+      color: var(--accent-soft);
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+
+    /* COMMANDS */
+    .cmd-box {
+      min-width: 360px;
+      padding: 20px;
+      border-radius: 18px;
+      background: radial-gradient(circle at top left, #262456, #181329);
+      border: 1px solid rgba(159, 211, 255, 0.45);
+      flex-shrink: 0;
+      box-shadow: 0 18px 55px rgba(0, 0, 0, 0.65);
+    }
+
+    .cmd {
+      background: rgba(11, 10, 30, 0.9);
+      padding: 9px 13px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-family: monospace;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .copy {
+      color: var(--accent-soft);
+      opacity: 0.9;
+      cursor: pointer;
+    }
+
+    /* TEAM, CTA, FOOTER - SAME AS BEFORE */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 22px;
+      max-width: 1050px;
+      margin: auto;
+    }
+
+    .member {
+      background: radial-gradient(circle at top left, #27255c, #19152f);
+      padding: 26px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 198, 222, 0.5);
+      text-align: center;
+      box-shadow: 0 18px 55px rgba(0, 0, 0, 0.65);
+    }
+
+    .member h4 {
+      margin: 14px 0 6px;
+      letter-spacing: 2px;
+      color: var(--accent-soft);
+    }
+
+    .member p {
+      color: var(--muted);
+      font-size: 0.9rem
+    }
+
+    .member-avatar {
+      width: 70px;
+      height: 70px;
+      border-radius: 999px;
+      object-fit: cover;
+      display: block;
+      margin: 0 auto 14px;
+      border: 2px solid var(--accent-soft);
+      box-shadow: 0 0 18px rgba(255, 111, 168, 0.7);
+    }
+
+    .cta-section {
+      padding: 70px 20px 40px;
+      text-align: center;
+    }
+
+    .cta-section h3 {
+      font-size: 2.1rem;
+      color: #ff8370;
+      text-shadow: 0 0 20px rgba(255, 92, 92, 0.7);
+      margin-bottom: 14px;
+    }
+
+    .cta-subtitle {
+      color: var(--muted);
+      margin-bottom: 26px;
+      font-size: 0.96rem;
+    }
+
+    .cta-button {
+      display: inline-block;
+      padding: 12px 36px;
+      border-radius: 999px;
+      border: 2px solid #ff6fa8;
+      color: #f7f2ff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.98rem;
+      background: radial-gradient(circle at top, #3a235c, #18081c);
+      box-shadow: 0 0 26px rgba(255, 111, 168, 0.7);
+      transition: 0.2s;
+    }
+
+    .cta-button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 34px rgba(255, 111, 168, 0.9);
+    }
+
+    footer {
+      padding: 18px 20px 32px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    @media (max-width:768px) {
+      nav {
+        padding: 14px 18px
+      }
+
+      .hero {
+        padding-top: 52px
+      }
+
+      .hero h2 {
+        font-size: 2.4rem
+      }
+
+      .cmd-box {
+        min-width: 300px
+      }
+
+      .nav-avatar {
+        width: 34px;
+        height: 34px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- SAME HTML STRUCTURE -->
+  <nav>
+    <div class="nav-left">
+      <div class="nav-avatar">
+        <img src="flux.webp" alt="Flux mascot" />
+      </div>
+      <h1>FLUX</h1>
+    </div>
+    <div class="actions">
+      <a class="invite"
+        href="https://discord.com/oauth2/authorize?client_id=1448750217837936740&permissions=8&integration_type=0&scope=bot">Invite
+        Flux</a>
+      <a class="support" href="https://discord.gg/sJUXGJDJpS">Join Support</a>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <h2>FLUX</h2>
+    <p>
+      A high-performance, easy-to-use Discord bot built to power moderation,
+      giveaways, automation, and cozy community vibes.
+    </p>
+    <p class="tagline">Made with ❤️ for Discord communities</p>
+  </div>
+
+  <!-- FEATURES -->
+  <section>
+    <h3>Why Choose Flux?</h3>
+
+    <div class="scroller-wrapper" data-scroller="features">
+      <div class="drag-indicator">↔</div>
+      <div class="scroller">
+        <!-- Duplicate cards for seamless loop -->
+        <div class="card">🎉
+          <h4>Advanced Giveaways</h4>
+          <p>Timed giveaways with buttons, reactions, rerolls and DM winners.</p>
+        </div>
+        <div class="card">⚙️
+          <h4>Live Editing</h4>
+          <p>Edit prize, duration or winners without restarting events.</p>
+        </div>
+        <div class="card">🔒
+          <h4>Permission System</h4>
+          <p>Fine-grained roles so only trusted staff control giveaways.</p>
+        </div>
+        <div class="card">🎮
+          <h4>Hybrid Commands</h4>
+          <p>Use slash or prefix commands; Flux adapts to your server style.</p>
+        </div>
+        <div class="card">📨
+          <h4>Flexible Entry</h4>
+          <p>Let users join via buttons with custom emoji or stickers.</p>
+        </div>
+        <div class="card">🛡️
+          <h4>Anti-Spam Guard</h4>
+          <p>Blocks spam, link floods and mention raids automatically.</p>
+        </div>
+        <div class="card">📊
+          <h4>Server Insights</h4>
+          <p>See joins, leaves and event stats in clean dashboards.</p>
+        </div>
+        <!-- Duplicate set -->
+        <div class="card">🎉
+          <h4>Advanced Giveaways</h4>
+          <p>Timed giveaways with buttons, reactions, rerolls and DM winners.</p>
+        </div>
+        <div class="card">⚙️
+          <h4>Live Editing</h4>
+          <p>Edit prize, duration or winners without restarting events.</p>
+        </div>
+        <div class="card">🔒
+          <h4>Permission System</h4>
+          <p>Fine-grained roles so only trusted staff control giveaways.</p>
+        </div>
+        <div class="card">🎮
+          <h4>Hybrid Commands</h4>
+          <p>Use slash or prefix commands; Flux adapts to your server style.</p>
+        </div>
+        <div class="card">📨
+          <h4>Flexible Entry</h4>
+          <p>Let users join via buttons with custom emoji or stickers.</p>
+        </div>
+        <div class="card">🛡️
+          <h4>Anti-Spam Guard</h4>
+          <p>Blocks spam, link floods and mention raids automatically.</p>
+        </div>
+        <div class="card">📊
+          <h4>Server Insights</h4>
+          <p>See joins, leaves and event stats in clean dashboards.</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint">🖱️ Drag to browse • Hover to pause auto-scroll</p>
+  </section>
+
+  <!-- COMMANDS -->
+  <section>
+    <h3>Command List</h3>
+
+    <div class="scroller-wrapper" data-scroller="commands">
+      <div class="drag-indicator">↔</div>
+      <div class="scroller">
+        <!-- Duplicate command boxes -->
+        <div class="cmd-box">
+          <div class="cmd"><span>/giveaway start</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/giveaway end</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/giveaway reroll</span><span class="copy">⧉</span></div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd"><span>/giveaway list</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/giveaway pause</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/giveaway resume</span><span class="copy">⧉</span></div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd"><span>/giveaway perms add</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/giveaway perms remove</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/giveaway perms list</span><span class="copy">⧉</span></div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd"><span>/config view</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/config reset</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/config import</span><span class="copy">⧉</span></div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd"><span>/ping</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/serverinfo</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/userinfo</span><span class="copy">⧉</span></div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd"><span>/stats</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/leaderboard</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/activity top</span><span class="copy">⧉</span></div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd"><span>/help</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/invite</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/support</span><span class="copy">⧉</span></div>
+        </div>
+        <!-- Duplicate set -->
+        <div class="cmd-box">
+          <div class="cmd"><span>/giveaway start</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/giveaway end</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/giveaway reroll</span><span class="copy">⧉</span></div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd"><span>/giveaway list</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/giveaway pause</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/giveaway resume</span><span class="copy">⧉</span></div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd"><span>/giveaway perms add</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/giveaway perms remove</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/giveaway perms list</span><span class="copy">⧉</span></div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd"><span>/config view</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/config reset</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/config import</span><span class="copy">⧉</span></div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd"><span>/ping</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/serverinfo</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/userinfo</span><span class="copy">⧉</span></div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd"><span>/stats</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/leaderboard</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/activity top</span><span class="copy">⧉</span></div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd"><span>/help</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/invite</span><span class="copy">⧉</span></div>
+          <div class="cmd"><span>/support</span><span class="copy">⧉</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEAM, CTA, FOOTER - SAME -->
+  <section>
+    <h3>The Minds Behind Flux</h3>
+    <div class="team-grid">
+      <div class="member">
+        <img src="kushal.png" alt="Founder Kushal" class="member-avatar" />
+        <h4>FOUNDER/DEVELOPER – Nimit</h4>
+        <p>Core development, architecture and overall vision.</p>
+      </div>
+      <div class="member">
+        <img src="varun.webp" alt="Founder Kushal" class="member-avatar" />
+        <h4>FOUNDER/DEVELOPER – Varun</h4>
+        <p>Core development, architecture and overall vision.</p>
+      </div>
+      <div class="member">
+        <img src="Avi.jpg" alt="Designer" class="member-avatar" />
+        <h4>WEBSITE DEVELOPER- Avinash</h4>
+        <p>Website developer of Flux.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section">
+    <h3>Reward your community the right way</h3>
+    <p class="cta-subtitle">
+      Flux: free, fair, and feature‑rich. Give your members the experience they deserve.
+    </p>
+    <a href="https://discord.com/oauth2/authorize?client_id=1448750217837936740&permissions=8&integration_type=0&scope=bot"
+      class="cta-button">Add to Your Server</a>
+  </section>
+
+  <footer>Copyright © 2025 Flux. All rights reserved.</footer>
+
+  <script>
+    // PERFECTLY WORKING DRAG SCRIPT
+    document.querySelectorAll('.scroller-wrapper').forEach(wrapper => {
+      const scroller = wrapper.querySelector('.scroller');
+      let isDown = false;
+      let startX;
+      let scrollLeft;
+
+      wrapper.addEventListener('mousedown', (e) => {
+        isDown = true;
+        wrapper.style.cursor = 'grabbing';
+        scroller.classList.add('dragging');
+        startX = e.pageX - wrapper.offsetLeft;
+        scrollLeft = wrapper.scrollLeft;
+        e.preventDefault();
+      });
+
+      wrapper.addEventListener('mouseleave', () => {
+        isDown = false;
+        wrapper.style.cursor = 'grab';
+        scroller.classList.remove('dragging');
+      });
+
+      wrapper.addEventListener('mouseup', () => {
+        isDown = false;
+        wrapper.style.cursor = 'grab';
+        scroller.classList.remove('dragging');
+      });
+
+      wrapper.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        e.preventDefault();
+        const x = e.pageX - wrapper.offsetLeft;
+        const walk = (x - startX) * 2;
+        wrapper.scrollLeft = scrollLeft - walk;
+      });
+
+      // MOBILE TOUCH SUPPORT
+      wrapper.addEventListener('touchstart', (e) => {
+        isDown = true;
+        wrapper.style.cursor = 'grabbing';
+        scroller.classList.add('dragging');
+        startX = e.touches[0].pageX - wrapper.offsetLeft;
+        scrollLeft = wrapper.scrollLeft;
+        e.preventDefault();
+      });
+
+      wrapper.addEventListener('touchend', () => {
+        isDown = false;
+        wrapper.style.cursor = 'grab';
+        scroller.classList.remove('dragging');
+      });
+
+      wrapper.addEventListener('touchmove', (e) => {
+        if (!isDown) return;
+        const x = e.touches[0].pageX - wrapper.offsetLeft;
+        const walk = (x - startX) * 2;
+        wrapper.scrollLeft = scrollLeft - walk;
+        e.preventDefault();
+      });
+    });
+
+    // Copy functionality
+    document.querySelectorAll('.cmd .copy').forEach((copyIcon) => {
+      copyIcon.addEventListener('click', async () => {
+        const cmdRow = copyIcon.closest('.cmd');
+        if (!cmdRow) return;
+
+        const textSpan = cmdRow.querySelector('span:first-child');
+        if (!textSpan) return;
+
+        const commandText = textSpan.textContent.trim();
+
+        try {
+          await navigator.clipboard.writeText(commandText);
+          const original = copyIcon.textContent;
+          copyIcon.textContent = '✔';
+          setTimeout(() => (copyIcon.textContent = original), 700);
+        } catch (err) {
+          console.error('Copy failed', err);
+        }
+      });
+    });
+  </script>
+</body>
+
+</html>
